@@ -1,0 +1,35 @@
+def cellular_automata():
+
+    cells = [0] * 64
+    cells[31] = 1
+
+    symbols = {0: '-', 1: '*'}
+
+    # Print initial row
+    print(''.join(symbols[x] for x in cells))
+
+    for step in range(1, 32):
+
+        new_cells = []
+
+        for i in range(64):
+
+            if i == 0:
+                value = cells[1]
+
+            elif i == 63:
+                value = cells[62]
+
+            else:
+                value = cells[i-1] ^ cells[i+1]
+
+            new_cells.append(value)
+
+        # Display current row
+        print(''.join(symbols[x] for x in new_cells))
+
+        cells = new_cells[:]
+
+
+if __name__ == "__main__":
+    cellular_automata()
