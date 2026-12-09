@@ -1,0 +1,40 @@
+import random
+
+def fitness(p):
+    return (p[0] - 3)**2 + (p[1] - 2)**2
+
+n = 10
+iterations = 50
+w, c1, c2 = 0.5, 1.5, 1.5
+
+positions = [[random.uniform(-10, 10) for _ in range(2)]
+             for _ in range(n)]
+
+velocities = [[0, 0] for _ in range(n)]
+pbest = [p.copy() for p in positions]
+gbest = min(pbest, key=fitness).copy()
+
+for t in range(iterations):
+    for i in range(n):
+        for j in range(2):
+            r1, r2 = random.random(), random.random()
+
+            velocities[i][j] = (
+                w * velocities[i][j]
+                + c1 * r1 * (pbest[i][j] - positions[i][j])
+                + c2 * r2 * (gbest[j] - positions[i][j])
+            )
+
+            positions[i][j] += velocities[i][j]
+            positions[i][j] = max(-10, min(10, positions[i][j]))
+
+        if fitness(positions[i]) < fitness(pbest[i]):
+            pbest[i] = positions[i].copy()
+
+    current_best = min(pbest, key=fitness)
+
+    if fitness(current_best) < fitness(gbest):
+        gbest = current_best.copy()
+
+print("Best Position:", gbest)
+print("Minimum Fitness:", fitness(gbest))
