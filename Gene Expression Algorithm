@@ -1,0 +1,177 @@
+import numpy as np
+import random
+
+
+def fitness(x):
+    return (x * x) + (x * x) - (x + x)
+
+
+class GEP:
+
+    def __init__(self, head_len, iterations, pop_size, prob_cross):
+
+        self.grammar = {
+            'FUNC': ['+', '-', '*', '/'],
+            'TERM': ['x']
+        }
+
+        self.head_len = head_len
+        self.tail_len = head_len + 1
+        self.iterations = iterations
+        self.pop_size = pop_size
+        self.prob_cross = prob_cross
+
+        self.population = [
+            self.random_genome() for _ in range(pop_size)
+        ]
+
+        self.best = min(self.population, key=self.cost)
+
+    def random_genome(self):
+
+        functions = self.grammar['FUNC']
+        terminals = self.grammar['TERM']
+
+        head = [
+            random.choice(functions + terminals)
+            for _ in range(self.head_len)
+        ]
+
+        tail = [
+            random.choice(terminals)
+            for _ in range(self.tail_len)
+        ]
+
+        return head + tail
+
+    def mapping(self, genome):
+
+        pos = [0]
+
+        def build():
+            token = genome[pos[0]]
+            pos[0] += 1
+
+            if token in self.grammar['FUNC']:
+                left = build()
+                right = build()
+                return f"({left} {token} {right})"
+
+            return token
+
+        return build()
+
+    def cost(self, genome):
+
+        expression = self.mapping(genome)
+        error = 0
+
+        for _ in range(30):
+
+            x = random.uniform(1, 10)
+
+            try:
+                value = eval(
+                    expression,
+                    {"__builtins__": None},
+                    {"x": x}
+                )
+
+                if not np.isfinite(value):
+                    return float('inf')
+
+                error += abs(value - fitness(x))
+
+            except (ZeroDivisionError, OverflowError, TypeError):
+                return float('inf')
+
+        return error / 30
+
+    def tournament(self):
+
+        a, b = random.sample(self.population, 2)
+
+        return a.copy() if self.cost(a) < self.cost(b) else b.copy()
+
+    def crossover(self, p1, p2):
+
+        if random.random() < self.prob_cross:
+            return [
+                a if random.random() < 0.5 else b
+                for a, b in zip(p1, p2)
+            ]
+
+        return p1.copy()
+
+    def mutation(self, genome):
+
+        child = genome.copy()
+
+        for i in range(len(child)):
+
+            if random.random() < 1.0 / len(child):
+
+                if i < self.head_len:
+                    options = (
+                        self.grammar['FUNC'] +
+                        self.grammar['TERM']
+                    )
+                else:
+                    options = self.grammar['TERM']
+
+                child[i] = random.choice(options)
+
+        return child
+
+    def run(self):
+
+        for generation in range(1, self.iterations + 1):
+
+            new_population = [self.best.copy()]
+
+            while len(new_population) < self.pop_size:
+
+                p1 = self.tournament()
+                p2 = self.tournament()
+
+                child = self.crossover(p1, p2)
+                child = self.mutation(child)
+
+                new_population.append(child)
+
+            self.population = new_population
+
+            current = min(
+                self.population,
+                key=self.cost
+            )
+
+            if self.cost(current) < self.cost(self.best):
+                self.best = current.copy()
+
+            if generation % 50 == 0:
+                print("Generation:", generation)
+                print("Best Program:", self.mapping(self.best))
+                print("Fitness:", self.cost(self.best))
+
+        return self.best
+
+
+# Parameters
+HEAD_LEN = 30
+ITERATIONS = 200
+POP_SIZE = 100
+PROB_CROSS = 0.85
+
+# Run GEP
+gep = GEP(
+    HEAD_LEN,
+    ITERATIONS,
+    POP_SIZE,
+    PROB_CROSS
+)
+
+best = gep.run()
+
+print("\nFinal Best Program:", gep.mapping(best))
+print("Final Fitness:", gep.cost(best))
