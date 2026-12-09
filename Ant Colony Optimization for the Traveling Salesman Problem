@@ -1,0 +1,115 @@
+import numpy as np
+import matplotlib.pyplot as plt
+import networkx as nx
+
+dist = np.array([
+    [0, 10, 15, 20],
+    [10, 0, 35, 25],
+    [15, 35, 0, 30],
+    [20, 25, 30, 0]
+])
+
+n = len(dist)
+pheromone = np.ones((n, n))
+
+alpha = 1
+beta = 2
+rho = 0.5
+ants = 10
+iterations = 100
+
+best_path = None
+best_cost = float('inf')
+
+for iteration in range(iterations):
+    paths = []
+
+    for ant in range(ants):
+        path = [0]
+        unvisited = list(range(1, n))
+
+        while unvisited:
+            current = path[-1]
+
+            probabilities = np.array([
+                pheromone[current][j]**alpha *
+                (1 / dist[current][j])**beta
+                for j in unvisited
+            ])
+
+            probabilities /= probabilities.sum()
+
+            next_city = np.random.choice(
+                unvisited, p=probabilities
+            )
+
+            path.append(int(next_city))
+            unvisited.remove(next_city)
+
+        path.append(0)
+
+        cost = sum(
+            dist[path[i]][path[i+1]]
+            for i in range(n)
+        )
+
+        paths.append((path, cost))
+
+        if cost < best_cost:
+            best_cost = cost
+            best_path = path.copy()
+
+    pheromone *= (1 - rho)
+
+    for path, cost in paths:
+        for i in range(n):
+            a, b = path[i], path[i+1]
+            pheromone[a][b] += 1 / cost
+            pheromone[b][a] += 1 / cost
+
+cities = ['A', 'B', 'C', 'D']
+
+print("Best Path:", " -> ".join(cities[i] for i in best_path))
+print("Minimum Distance:", best_cost)
+
+G = nx.Graph()
+
+for i in range(n):
+    G.add_node(i)
+
+for i in range(n):
+    for j in range(i + 1, n):
+        G.add_edge(i, j, weight=dist[i][j])
+
+pos = nx.circular_layout(G)
+
+nx.draw(
+    G, pos,
+    labels={i: cities[i] for i in range(n)},
+    with_labels=True,
+    node_color='lightblue',
+    node_size=1500,
+    font_size=12,
+    edge_color='gray'
+)
+
+edge_labels = nx.get_edge_attributes(G, 'weight')
+nx.draw_networkx_edge_labels(
+    G, pos, edge_labels=edge_labels
+)
+
+best_edges = [
+    (best_path[i], best_path[i+1])
+    for i in range(n)
+]
+
+nx.draw_networkx_edges(
+    G, pos,
+    edgelist=best_edges,
+    edge_color='red',
+    width=3
+)
+
+plt.title("Ant Colony Optimization - TSP")
+plt.axis('off')
+plt.show()
