@@ -1,0 +1,70 @@
+import random
+import math
+
+def fitness(x):
+    return x*x*math.sin(10*math.pi*x) + 1
+
+def decode(chromosome):
+    decimal = int("".join(map(str, chromosome)), 2)
+    return decimal / (2**len(chromosome) - 1)
+
+def create_population(size, length):
+    population = []
+    for i in range(size):
+        chromosome = []
+        for j in range(length):
+            chromosome.append(random.randint(0, 1))
+        population.append(chromosome)
+    return population
+
+def select(population):
+    p1 = random.choice(population)
+    p2 = random.choice(population)
+
+    if fitness(decode(p1)) > fitness(decode(p2)):
+        return p1
+    return p2
+
+def crossover(p1, p2):
+    point = random.randint(1, len(p1) - 1)
+
+    c1 = p1[:point] + p2[point:]
+    c2 = p2[:point] + p1[point:]
+
+    return c1, c2
+
+def mutate(child):
+    for i in range(len(child)):
+        if random.random() < 0.05:
+            child[i] = 1 - child[i]
+    return child
+
+population_size = 100
+chromosome_length = 10
+generations = 100
+
+population = create_population(population_size, chromosome_length)
+
+for generation in range(generations):
+    new_population = []
+
+    for i in range(population_size // 2):
+        p1 = select(population)
+        p2 = select(population)
+
+        c1, c2 = crossover(p1, p2)
+
+        c1 = mutate(c1)
+        c2 = mutate(c2)
+
+        new_population.append(c1)
+        new_population.append(c2)
+
+    population = new_population
+
+best = max(population, key=lambda x: fitness(decode(x)))
+
+x = decode(best)
+
+print("Best x =", x)
+print("Maximum fitness =", fitness(x))
